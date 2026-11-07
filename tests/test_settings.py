@@ -1,4 +1,4 @@
-"""Remembered language and source choices, independent of the install itself."""
+"""Remembered language, source and theme choices, independent of the install."""
 
 from __future__ import annotations
 
@@ -16,12 +16,15 @@ class SettingsTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
         return Paths.resolve(env={"XDG_STATE_HOME": directory})
 
-    def test_a_choice_is_remembered_and_the_other_survives(self) -> None:
+    def test_a_choice_is_remembered_and_the_others_survive(self) -> None:
         paths = self.paths()
         settings.save(paths, lang="zh")
         self.assertEqual(settings.load(paths), {"lang": "zh"})
         settings.save(paths, source="main")
         self.assertEqual(settings.load(paths), {"lang": "zh", "source": "main"})
+        settings.save(paths, theme="nord")
+        self.assertEqual(settings.load(paths),
+                         {"lang": "zh", "source": "main", "theme": "nord"})
 
     def test_a_broken_file_and_unknown_values_are_ignored(self) -> None:
         paths = self.paths()
@@ -29,12 +32,13 @@ class SettingsTest(unittest.TestCase):
         paths.settings_file.write_text("not json", encoding="utf-8")
         self.assertEqual(settings.load(paths), {})
         paths.settings_file.write_text(
-            '{"lang": "fr", "source": "nope", "other": 1}', encoding="utf-8")
+            '{"lang": "fr", "source": "nope", "theme": 3, "other": 1}',
+            encoding="utf-8")
         self.assertEqual(settings.load(paths), {})
 
     def test_saving_only_unknown_values_creates_nothing(self) -> None:
         paths = self.paths()
-        settings.save(paths, lang="fr", source="nope")
+        settings.save(paths, lang="fr", source="nope", theme="  ")
         self.assertFalse(paths.settings_file.exists())
 
 

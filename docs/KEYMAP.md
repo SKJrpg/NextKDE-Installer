@@ -1,8 +1,8 @@
 # 键位与菜单设计（KOS 安装器 TUI）
 
-**已实现**（`installer/ui/keymap.py`、`installer/ui/widgets/footer.py`、`installer/ui/screens/confirm.py`）。当前键位以 §1–§10 为准：功能键统一成 `Ctrl+…`，单字母让给 Vim 导航；`ctrl+p` 现在打开 **Textual 内置命令面板**，不是本仓库的命令菜单。§11 起是按键与界面的历史记录，数字和结论只代表当时的状态。
+**已实现**（`installer/ui/keymap.py`、`installer/ui/widgets/footer.py`、`installer/ui/screens/confirm.py`）。当前键位以 §1–§10 为准：功能键统一成 `Ctrl+…`，单字母让给 Vim 导航；`ctrl+p` 打开 **安装器自己的模态命令面板**。§11 起是按键与界面的历史记录，数字和结论只代表当时的状态。
 
-> 管理区（Management / Units / Snapshots / Logs）的键位表仍列在下面，但这些屏幕目前**没有向导内的入口**：`ctrl+p` 已归 Textual 面板，安装器命令还没有注入面板。测试直接打开这些屏幕。
+> 管理区（Management / Units / Snapshots / Logs）的键位表仍列在下面；这些屏幕现在可从除确认页/安装页外的任意页面按 `ctrl+p` →「管理」进入，测试仍可直接打开它们。
 
 适用范围：`installer/ui/`（Textual 8.2.8，vendored）、`installer/__main__.py` 的 `--plain`/非 TTY 分支。所有可见文案进 `installer/strings.py`，zh/en 成对。
 
@@ -15,14 +15,13 @@
 | 换页 | 向导页 `Tab` 下一页、`Shift+Tab` 上一页；其余屏幕 `Tab` 仍是焦点 | 线性向导用 Tab 最自然；表单/列表自己还要用 Tab 走焦点 |
 | Enter | 只做“确认/激活”：Options 上作用于当前行，Review 进确认页，别的页不做页面切换；**Confirm 上 Enter 不做任何事** | 换页归 Tab；最后一页只认 Y 和 N |
 | 确认页 | `Y` 开始安装、`N` 返回上一步（`Shift+Tab`/`Esc` 是 N 的别名）；Enter/Tab/方向键/数字都不响应 | 一屏两键，比“移动选中再确认”少一步，也不会被误触 |
-| 功能键 | 一律 `Ctrl+…`：重试/重检 `ctrl+r`、日志 `ctrl+l`、详情/路径 `ctrl+e`、新建 `ctrl+n`、命令 `ctrl+p`、帮助 `ctrl+k`、中止 `ctrl+z` | 单字母键让给导航；功能键同一前缀 |
+| 功能键 | 一律 `Ctrl+…`：重试/重检 `ctrl+r`、日志 `ctrl+l`、详情/路径 `ctrl+e`、新建 `ctrl+n`、命令 `ctrl+p`、中止 `ctrl+z` | 单字母键让给导航；功能键同一前缀 |
 | 退出 | **连按两次 `ctrl+c`**：第一次只提示，5 秒内第二次退出；模态问题里不生效 | Ctrl+C 已经在手边；两次按下既好记又不会误触，`ctrl+x` 不再绑定 |
 | 导航 | Vim：`j`/`k` 下/上、`h`/`l` 左/右、`g`/`G` 首/末；方向键、`Space`、菜单数字不变 | 导航是**别名**，挂在已有动作上 |
 | 安装来源 | 独立成块：`↑/↓` 只换来源，`Enter` 下到下方选项；下方块有自己的光标，首行 `↑` 回到来源 | 来源是单选且会重写工作区，和复选项不是一类东西 |
 | 本地源码 | 自动检测（`--root`/`KOS_ROOT` → 当前目录 → `~/Projects/NextKde` → `~/NextKde`），找不到就留空；`ctrl+e` 手输路径 | 装到一半才发现 checkout 不对最贵；只试这四个路径，不扫 `$HOME` |
 | Esc | Esc 只“返回”（向导页是 `Shift+Tab` 的别名），永不退出 | Esc 最易误触，退出必须是另一个手势 |
-| 帮助 | `ctrl+k`（keys）；`?` 保留为**隐藏别名** | `Ctrl+?` 打不出来；`?` 可用但不上海报 |
-| 命令面板 | `ctrl+p` 打开 Textual 内置的命令面板（Keys / Quit / Screenshot / Theme；有可聚焦控件时还有 Maximize / Minimize） | 先用平台自己的面板；安装器命令暂不注入，管理区因此暂时没有向导入口 |
+| 命令面板 | `ctrl+p` 打开安装器自己的模态命令面板：搜索框自动聚焦，命令按分类分组（导航、安装、组件、仓库、诊断、设置、系统） | 面板只读取当前页的 `commands()` 和少量应用级动作，不能绕过安装确认；`↑/↓` 选择、`Enter` 执行、`Ctrl+U` 清空搜索；语言留在 Welcome 页（`←/→`），不进面板；Theme 命令再打开主题列表，移动即预览、Enter 确认并记住、Esc 还原 |
 
 全局不变式（后面所有表都由它推出）：
 
@@ -41,7 +40,7 @@
 
 | context | 由谁提供 | 说明 |
 |---|---|---|
-| `app` | `ChromeScreen` | 全局可用（`help.open`；`ctrl+p` 的提示行指向 Textual 面板）；退出由 `KosApp` 的 Ctrl+C×2 负责，不在表里 |
+| `app` | `ChromeScreen` | 全局可用（`ctrl+p` 的提示行指向 Textual 面板）；退出由 `KosApp` 的 Ctrl+C×2 负责，不在表里 |
 | `wizard.welcome` | `WelcomeScreen` | 语言与入口 |
 | `wizard.checks` | `SystemScreen` | 探针列表 |
 | `wizard.options` | `OptionsScreen` | 表单页 |
@@ -68,8 +67,7 @@
 |---|---|---|---|---|---|
 | `wizard.next` | `Tab` | | welcome / checks / options / review | `key_next` 下一步 / next | 换页；Confirm 上没有下一页 |
 | `wizard.previous` | `Shift+Tab` | `Esc` | checks / options / review | `key_previous` 上一步 / back | Esc 是别名，不上底栏 |
-| `app.commands` | `ctrl+p` | | welcome / checks / options / review / result / menu / list.* / log.view | `key_commands` 命令 / commands | 只保留底栏/帮助提示；`ctrl+p` 的绑定属于 Textual 面板，安装器命令暂不注入 |
-| `help.open` | `ctrl+k` | `?` | 全部 | `key_help` 帮助 / help | 别名不进底栏；底栏永远最后一项 |
+| `app.commands` | `ctrl+p` | | welcome / checks / options / review / result / menu / list.* / log.view | `key_commands` 命令 / commands | 只保留底栏提示；`ctrl+p` 打开安装器自己的模态面板，面板读取各页 `commands()`（`installer/ui/command_palette.py`） |
 | `focus.next` | `Tab` | | result / menu / list.* / log.view | `key_focus_next` 下一项 / next field | 隐藏：向导页的 Tab 是换页 |
 | `focus.prev` | `Shift+Tab` | | result / menu / list.* / log.view | `key_focus_prev` 上一项 / previous field | 隐藏 |
 | `review.continue` | `Enter` | | review | `key_continue` 继续 / continue | 进确认页，不执行 |
@@ -111,9 +109,8 @@
 绑定细则：
 
 - 一个动作可以有多把键；同一上下文里不允许两动作抢同一键（`resolve()` 直接 `raise`）。
-- 别名（`j`、`k`、`h`、`l`、`?`）只在帮助覆盖层展开成 `↑/↓ j/k`，不占底栏。
-- `hidden=True` 的动作（Result/菜单/列表上的 Tab、菜单数字）只进帮助。
-- 禁用/不适用 = `check_action` 返回 `False`：底栏、帮助、按键三者同时消失。
+- `hidden=True` 的动作（Result/菜单/列表上的 Tab、菜单数字）不占底栏。
+- 禁用/不适用 = `check_action` 返回 `False`：底栏、按键同时消失。
 
 ---
 
@@ -123,24 +120,24 @@
 
 | 屏幕 | 默认焦点 | 键位 | 禁用/例外 |
 |---|---|---|---|
-| Welcome | 无（`#language` 只是文本） | `←/→` 或 `h/l` 语言 · `Tab` 下一步 · `ctrl+p` 命令 · `ctrl+k` 帮助 · `ctrl+c`×2 退出 | **Enter 不做任何事**（没有可确认的东西）；没有 Esc |
-| Checks | 第一行探针 | `↑/↓` 或 `j/k` 选择 · `Tab` 下一步 · `ctrl+r` 重新检测 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+k` · `ctrl+c`×2 退出 | Enter 不做任何事 |
-| Options（来源块） | 当前来源行 | `↑/↓` 或 `j/k` 选来源 · `Enter` 下到下方选项 · `Tab` 下一步 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+k`；本地源码时 `ctrl+e` 路径 | 来源块不越界；`stable` 行禁用并标“暂不可用”；`core` 不可选、Tab 不经过；`ctrl+c`×2 退出 |
-| Options（下方块） | 第一个可用行 | `↑/↓` 或 `j/k` 移动 · `Enter` 切换复选框 · `Space` 同上（别名） · `Tab` 下一步 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+k`；本地源码时 `ctrl+e` 路径 | 首行 `↑` 回到当前来源行；末行 `↓` 停住；`ctrl+c`×2 退出 |
-| Review（正常） | 页面本身 | `↑/↓` 或 `j/k` 滚动 · `g/G` 首末 · `Enter` 进确认页 · `Tab` 同上（下一页） · `ctrl+e` 命令详情 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+k` · `ctrl+c`×2 退出 | Enter 进的是确认页，不安装 |
-| Review（准备失败） | 页面本身 | `↑/↓` 或 `j/k` 滚动 · `g/G` 首末 · `ctrl+r` 重试 · `ctrl+l` 日志 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+k` · `ctrl+c`×2 退出 | `Enter`/`Tab`/`ctrl+e` 在失败页禁用 |
-| Confirm | 页面本身 | `y` 开始安装 · `n` 返回上一步（`Shift+Tab`/`Esc` 同义） · `ctrl+k` | **Enter、Tab、方向键、数字都不响应**，整页保持原样 |
-| Installation | 无（`#cancel` 仅鼠标） | `ctrl+z` 中止（立即） · `ctrl+k` | 导航键全部不绑定：无 Esc、无 Tab、无数字；Ctrl+C 在这里被吞掉，既不中止也不退出 |
-| Result | 失败/取消 →「重试」；成功 →「退出」 | `Enter` 激活聚焦按钮（「退出」也用它） · `Tab`/`Shift+Tab` 换按钮 · `ctrl+r` 重试（非成功） · `ctrl+l` 日志 · `ctrl+p` 命令 · `ctrl+k` | 成功页无 `ctrl+r`；`ctrl+c`×2 也能退出 |
-| Management | 第一行菜单项 | `1–6` 直达 · `↑/↓` 或 `j/k` 选择 · `g/G` 首末 · `Enter` 打开 · `Tab` 换焦点 · `Esc` 返回 · `ctrl+p` 命令 · `ctrl+k`；运行中 `ctrl+z` 中止 | 禁用项保留编号与文字标注；运行中 Ctrl+C 不退出；`ctrl+p` 仍是 Textual 面板 |
-| Units | 第一行单元 | `↑/↓` `j/k` 选择 · `g/G` 首末 · `Enter`/`Space` 切换 · `Tab` 换焦点 · `Esc` 返回 · `ctrl+p` 命令 · `ctrl+k` | `core` 关闭被拒绝并给一行原因；运行中 Ctrl+C 不退出；`ctrl+p` 仍是 Textual 面板 |
-| Snapshots | 第一行快照 | `↑/↓` `j/k` 选择 · `g/G` 首末 · `Enter` 回滚（确认） · `ctrl+n` 新建 · `Esc` 返回 · `ctrl+p` 命令 · `ctrl+k` | 空列表时 `ctrl+n` 仍可用 |
-| Logs（列表） | 第一个文件 | `↑/↓` `j/k` 选择 · `g/G` 首末 · `Enter` 打开 · `Esc` 返回 · `ctrl+p` 命令 · `ctrl+k` | 无日志时列出空态文本 |
-| LogViewer | 日志区 | `↑/↓` `j/k` 滚动 · `PgUp/PgDn` · `ctrl+u/d` 翻页 · `g/G` 首末 · `Esc` 返回 · `ctrl+p` 命令 · `ctrl+k` | 只读，无单字符功能键 |
+| Welcome | 无（`#language` 只是文本） | `←/→` 或 `h/l` 语言 · `Tab` 下一步 · `ctrl+p` 命令 · `ctrl+c`×2 退出 | **Enter 不做任何事**（没有可确认的东西）；没有 Esc |
+| Checks | 第一行探针 | `↑/↓` 或 `j/k` 选择 · `Tab` 下一步 · `ctrl+r` 重新检测 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+c`×2 退出 | Enter 不做任何事 |
+| Options（来源块） | 当前来源行 | `↑/↓` 或 `j/k` 选来源 · `Enter` 下到下方选项 · `Tab` 下一步 · `Shift+Tab` 上一步 · `ctrl+p` 命令；本地源码时 `ctrl+e` 路径 | 来源块不越界；`stable` 行禁用并标“暂不可用”；`core` 不可选、Tab 不经过；`ctrl+c`×2 退出 |
+| Options（下方块） | 第一个可用行 | `↑/↓` 或 `j/k` 移动 · `Enter` 切换复选框 · `Space` 同上（别名） · `Tab` 下一步 · `Shift+Tab` 上一步 · `ctrl+p` 命令；本地源码时 `ctrl+e` 路径 | 首行 `↑` 回到当前来源行；末行 `↓` 停住；`ctrl+c`×2 退出 |
+| Review（正常） | 页面本身 | `↑/↓` 或 `j/k` 滚动 · `g/G` 首末 · `Enter` 进确认页 · `Tab` 同上（下一页） · `ctrl+e` 命令详情 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+c`×2 退出 | Enter 进的是确认页，不安装 |
+| Review（准备失败） | 页面本身 | `↑/↓` 或 `j/k` 滚动 · `g/G` 首末 · `ctrl+r` 重试 · `ctrl+l` 日志 · `Shift+Tab` 上一步 · `ctrl+p` 命令 · `ctrl+c`×2 退出 | `Enter`/`Tab`/`ctrl+e` 在失败页禁用 |
+| Confirm | 页面本身 | `y` 开始安装 · `n` 返回上一步（`Shift+Tab`/`Esc` 同义） | **Enter、Tab、方向键、数字都不响应**，整页保持原样 |
+| Installation | 无（`#cancel` 仅鼠标） | `ctrl+z` 中止（立即） | 导航键全部不绑定：无 Esc、无 Tab、无数字；Ctrl+C 在这里被吞掉，既不中止也不退出 |
+| Result | 失败/取消 →「重试」；成功 →「退出」 | `Enter` 激活聚焦按钮（「退出」也用它） · `Tab`/`Shift+Tab` 换按钮 · `ctrl+r` 重试（非成功） · `ctrl+l` 日志 · `ctrl+p` 命令 | 成功页无 `ctrl+r`；`ctrl+c`×2 也能退出 |
+| Management | 第一行菜单项 | `1–6` 直达 · `↑/↓` 或 `j/k` 选择 · `g/G` 首末 · `Enter` 打开 · `Tab` 换焦点 · `Esc` 返回 · `ctrl+p` 命令；运行中 `ctrl+z` 中止 | 禁用项保留编号与文字标注；运行中 Ctrl+C 不退出；`ctrl+p` 打开同一面板，本页的「管理」项禁用 |
+| Units | 第一行单元 | `↑/↓` `j/k` 选择 · `g/G` 首末 · `Enter`/`Space` 切换 · `Tab` 换焦点 · `Esc` 返回 · `ctrl+p` 命令 | `core` 关闭被拒绝并给一行原因；运行中 Ctrl+C 不退出；`ctrl+p` 打开同一面板 |
+| Snapshots | 第一行快照 | `↑/↓` `j/k` 选择 · `g/G` 首末 · `Enter` 回滚（确认） · `ctrl+n` 新建 · `Esc` 返回 · `ctrl+p` 命令 | 空列表时 `ctrl+n` 仍可用 |
+| Logs（列表） | 第一个文件 | `↑/↓` `j/k` 选择 · `g/G` 首末 · `Enter` 打开 · `Esc` 返回 · `ctrl+p` 命令 | 无日志时列出空态文本 |
+| LogViewer | 日志区 | `↑/↓` `j/k` 滚动 · `PgUp/PgDn` · `ctrl+u/d` 翻页 · `g/G` 首末 · `Esc` 返回 · `ctrl+p` 命令 | 只读，无单字符功能键 |
 | sudo 密码条 | 密码输入框 | 输入 · `Enter` 提交 · `Esc` 拒绝并停止 | 非模态，只在有请求时出现；上面盖着模态时等它关闭 |
-| 命令菜单（旧，未绑定） | 第一行可用命令 | `↑/↓` 或 `j/k` 移动 · `←/→` 或 `h/l` 调整语言 · `Enter` 运行/应用 · `Esc` 关闭 | 旧的自定义菜单代码保留，但 `ctrl+p` 已归 Textual 面板；管理区暂时没有向导入口 |
+| 命令菜单（旧，未绑定） | 第一行可用命令 | `↑/↓` 或 `j/k` 移动 · `←/→` 或 `h/l` 调整语言 · `Enter` 运行/应用 · `Esc` 关闭 | 旧的自定义菜单代码保留但未绑定；`ctrl+p` 的面板已包含同样的命令 |
 
-> 表里的 `ctrl+p 命令` 是底栏文案，实际打开的是 Textual 内置面板。管理区、Units、Snapshots、Logs 的键位仍然可用，但这些屏幕目前只能由代码/测试打开，直到安装器命令进入面板。
+> 表里的 `ctrl+p 命令` 是底栏文案，实际打开的是 Textual 内置面板；面板列出当前页的安装器命令，所以除确认页/安装页外都能进入「管理」。
 
 Options 的两块模型：
 
@@ -203,55 +200,55 @@ Management（`ManagementScreen`）是唯一菜单；子页是列表。
 
 ## 7. 底栏文案（一行）
 
-格式 `键 词`，项间两空格，帮助（`ctrl+k`）永远最后一项。宽度按**实际绘制**算（键 + 空格 + 词，行间 2 格）；放不下就按优先级整行裁掉，不裁字符。
+格式 `键 词`，项间两空格，命令提示保持最后一项。宽度按**实际绘制**算（键 + 空格 + 词，行间 2 格）；放不下就按优先级整行裁掉，不裁字符。
 
-优先级：帮助 1 → 中止 5 → 换页（Tab / Shift+Tab）5 → 主操作 10 → 次要功能 30–40 → 移动提示 35 → 首末 45 / 翻页 50 / 管理 50。换页和帮助排在最前，任何尺寸下都先保住；退出不在底栏（Ctrl+C 两下）。
+优先级：中止 5 → 换页（Tab / Shift+Tab）5 → 主操作 10 → 次要功能 30–40 → 移动提示 35 → 首末 45 / 翻页 50 / 管理 50。换页排在最前，任何尺寸下都先保住；退出不在底栏（Ctrl+C 两下）。
 
 ### 100×30（全量）
 
 | 场景 | zh | en |
 |---|---|---|
-| Welcome | `Tab 下一步  ←/→ 语言  ctrl+p 命令  ctrl+k 帮助` | `Tab next  ←/→ language  ctrl+p commands  ctrl+k help` |
-| Checks | `↑/↓ 选择  Tab 下一步  ctrl+r 重新检测  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ select  Tab next  ctrl+r re-check  Shift+Tab back  ctrl+p commands  ctrl+k help` |
-| Options（来源行） | `↑/↓ 选择  ⏎ 下方选项  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ select  ⏎ options below  Tab next  Shift+Tab back  ctrl+p commands  ctrl+k help` |
-| Options（来源行，本地源码） | `↑/↓ 选择  ⏎ 下方选项  ctrl+e 路径  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ select  ⏎ options below  ctrl+e path  Tab next  Shift+Tab back  ctrl+p commands  ctrl+k help` |
-| Options（下方行） | `↑/↓ 移动  ⏎ 确认  space 切换  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ move  ⏎ confirm  space toggle  Tab next  Shift+Tab back  ctrl+p commands  ctrl+k help` |
-| Options（下方行，本地源码） | `↑/↓ 移动  ⏎ 确认  space 切换  ctrl+e 路径  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ move  ⏎ confirm  space toggle  ctrl+e path  Tab next  Shift+Tab back  ctrl+k help` |
-| Review（正常） | `⏎ 继续  ↑/↓ 滚动  Tab 下一步  ctrl+e 命令详情  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `⏎ continue  ↑/↓ scroll  Tab next  ctrl+e details  Shift+Tab back  ctrl+p commands  ctrl+k help` |
-| Review（失败） | `↑/↓ 滚动  g/G 首末  ctrl+r 重试  ctrl+l 日志  Shift+Tab 上一步  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ scroll  g/G first/last  ctrl+r retry  ctrl+l log  Shift+Tab back  ctrl+p commands  ctrl+k help` |
-| Confirm | `y 确认  n 取消  ctrl+k 帮助` | `y confirm  n cancel  ctrl+k help` |
-| Installation | `ctrl+z 中止  ctrl+k 帮助` | `ctrl+z abort  ctrl+k help` |
-| Result（成功） | `ctrl+l 日志  ctrl+p 命令  ctrl+k 帮助` | `ctrl+l log  ctrl+p commands  ctrl+k help` |
-| Result（失败/取消） | `ctrl+r 重试  ctrl+l 日志  ctrl+p 命令  ctrl+k 帮助` | `ctrl+r retry  ctrl+l log  ctrl+p commands  ctrl+k help` |
-| Management | `1–6 直达  ↑/↓ 选择  g/G 首末  ⏎ 打开  esc 返回  ctrl+p 命令  ctrl+k 帮助` | `1–6 go to  ↑/↓ select  g/G first/last  ⏎ open  esc back  ctrl+p commands  ctrl+k help` |
-| Units | `↑/↓ 选择  g/G 首末  ⏎ 切换  esc 返回  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+p commands  ctrl+k help` |
-| Units（运行中） | `↑/↓ 选择  g/G 首末  ⏎ 切换  esc 返回  ctrl+z 中止  ctrl+k 帮助` | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+z abort  ctrl+k help` |
-| Snapshots | `↑/↓ 选择  g/G 首末  ⏎ 回滚  ctrl+n 新建  esc 返回  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ select  g/G first/last  ⏎ roll back  ctrl+n create  esc back  ctrl+p commands  ctrl+k help` |
-| Logs | `↑/↓ 选择  g/G 首末  ⏎ 打开  esc 返回  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ select  g/G first/last  ⏎ open  esc back  ctrl+p commands  ctrl+k help` |
-| LogViewer | `↑/↓ 滚动  ctrl+u/d 翻页  g/G 首末  esc 返回  ctrl+p 命令  ctrl+k 帮助` | `↑/↓ scroll  ctrl+u/d page  g/G first/last  esc back  ctrl+p commands  ctrl+k help` |
+| Welcome | `Tab 下一步  ←/→ 语言  ctrl+p 命令` | `Tab next  ←/→ language  ctrl+p commands` |
+| Checks | `↑/↓ 选择  Tab 下一步  ctrl+r 重新检测  Shift+Tab 上一步  ctrl+p 命令` | `↑/↓ select  Tab next  ctrl+r re-check  Shift+Tab back  ctrl+p commands` |
+| Options（来源行） | `↑/↓ 选择  ⏎ 下方选项  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令` | `↑/↓ select  ⏎ options below  Tab next  Shift+Tab back  ctrl+p commands` |
+| Options（来源行，本地源码） | `↑/↓ 选择  ⏎ 下方选项  ctrl+e 路径  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令` | `↑/↓ select  ⏎ options below  ctrl+e path  Tab next  Shift+Tab back  ctrl+p commands` |
+| Options（下方行） | `↑/↓ 移动  ⏎ 确认  space 切换  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令` | `↑/↓ move  ⏎ confirm  space toggle  Tab next  Shift+Tab back  ctrl+p commands` |
+| Options（下方行，本地源码） | `↑/↓ 移动  ⏎ 确认  space 切换  ctrl+e 路径  Tab 下一步  Shift+Tab 上一步  ctrl+p 命令` | `↑/↓ move  ⏎ confirm  space toggle  ctrl+e path  Tab next  Shift+Tab back` |
+| Review（正常） | `⏎ 继续  ↑/↓ 滚动  Tab 下一步  ctrl+e 命令详情  Shift+Tab 上一步  ctrl+p 命令` | `⏎ continue  ↑/↓ scroll  Tab next  ctrl+e details  Shift+Tab back  ctrl+p commands` |
+| Review（失败） | `↑/↓ 滚动  g/G 首末  ctrl+r 重试  ctrl+l 日志  Shift+Tab 上一步  ctrl+p 命令` | `↑/↓ scroll  g/G first/last  ctrl+r retry  ctrl+l log  Shift+Tab back  ctrl+p commands` |
+| Confirm | `y 确认  n 取消` | `y confirm  n cancel` |
+| Installation | `ctrl+z 中止` | `ctrl+z abort` |
+| Result（成功） | `ctrl+l 日志  ctrl+p 命令` | `ctrl+l log  ctrl+p commands` |
+| Result（失败/取消） | `ctrl+r 重试  ctrl+l 日志  ctrl+p 命令` | `ctrl+r retry  ctrl+l log  ctrl+p commands` |
+| Management | `1–6 直达  ↑/↓ 选择  g/G 首末  ⏎ 打开  esc 返回  ctrl+p 命令` | `1–6 go to  ↑/↓ select  g/G first/last  ⏎ open  esc back  ctrl+p commands` |
+| Units | `↑/↓ 选择  g/G 首末  ⏎ 切换  esc 返回  ctrl+p 命令` | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+p commands` |
+| Units（运行中） | `↑/↓ 选择  g/G 首末  ⏎ 切换  esc 返回  ctrl+z 中止` | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+z abort` |
+| Snapshots | `↑/↓ 选择  g/G 首末  ⏎ 回滚  ctrl+n 新建  esc 返回  ctrl+p 命令` | `↑/↓ select  g/G first/last  ⏎ roll back  ctrl+n create  esc back  ctrl+p commands` |
+| Logs | `↑/↓ 选择  g/G 首末  ⏎ 打开  esc 返回  ctrl+p 命令` | `↑/↓ select  g/G first/last  ⏎ open  esc back  ctrl+p commands` |
+| LogViewer | `↑/↓ 滚动  ctrl+u/d 翻页  g/G 首末  esc 返回  ctrl+p 命令` | `↑/↓ scroll  ctrl+u/d page  g/G first/last  esc back  ctrl+p commands` |
 
 ### 66×20（英文实测；中文通常多留一行，因为汉字标签更窄）
 
 | 场景 | 底栏 |
 |---|---|
-| Welcome | `Tab next  ←/→ language  ctrl+p commands  ctrl+k help` |
-| Checks | `↑/↓ select  Tab next  Shift+Tab back  ctrl+k help` |
-| Options（来源行） | `⏎ options below  Tab next  Shift+Tab back  ctrl+k help` |
-| Options（下方行） | `⏎ confirm  space toggle  Tab next  Shift+Tab back  ctrl+k help` |
-| Review | `⏎ continue  Tab next  Shift+Tab back  ctrl+k help` |
-| Review（失败） | `ctrl+r retry  Shift+Tab back  ctrl+k help` |
-| Confirm | `y confirm  n cancel  ctrl+k help` |
-| Installation | `ctrl+z abort  ctrl+k help` |
-| Result（成功） | `ctrl+l log  ctrl+p commands  ctrl+k help` |
-| Result（失败） | `ctrl+r retry  ctrl+l log  ctrl+p commands  ctrl+k help` |
-| Management | `1–6 go to  ↑/↓ select  ⏎ open  esc back  ctrl+k help` |
-| Units | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+k help` |
-| Units（运行中） | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+z abort  ctrl+k help` |
-| Snapshots | `↑/↓ select  ⏎ roll back  ctrl+n create  esc back  ctrl+k help` |
-| Logs | `↑/↓ select  g/G first/last  ⏎ open  esc back  ctrl+k help` |
-| LogViewer | `↑/↓ scroll  g/G first/last  esc back  ctrl+k help` |
+| Welcome | `Tab next  ←/→ language  ctrl+p commands` |
+| Checks | `↑/↓ select  Tab next  Shift+Tab back` |
+| Options（来源行） | `⏎ options below  Tab next  Shift+Tab back` |
+| Options（下方行） | `⏎ confirm  space toggle  Tab next  Shift+Tab back` |
+| Review | `⏎ continue  Tab next  Shift+Tab back` |
+| Review（失败） | `ctrl+r retry  Shift+Tab back` |
+| Confirm | `y confirm  n cancel` |
+| Installation | `ctrl+z abort` |
+| Result（成功） | `ctrl+l log  ctrl+p commands` |
+| Result（失败） | `ctrl+r retry  ctrl+l log  ctrl+p commands` |
+| Management | `1–6 go to  ↑/↓ select  ⏎ open  esc back` |
+| Units | `↑/↓ select  g/G first/last  ⏎ toggle  esc back` |
+| Units（运行中） | `↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+z abort` |
+| Snapshots | `↑/↓ select  ⏎ roll back  ctrl+n create  esc back` |
+| Logs | `↑/↓ select  g/G first/last  ⏎ open  esc back` |
+| LogViewer | `↑/↓ scroll  g/G first/last  esc back` |
 
-66 列最先被裁的是移动提示（`↑/↓`）与 `ctrl+r`；`Tab`、`Shift+Tab` 与 `ctrl+k` 始终保留。本地源码的 `ctrl+e 路径`（优先级 30）只在 100 列出现，66 列被裁掉，但帮助里仍然列出。`ctrl+p 命令`（优先级 50）在 66 列只剩 Welcome 与 Result 两页放得下；`ctrl+k` 之前仍能挤进时它就还在。英文的 Options（下方行，本地源码）连 100 列都放不下它，中文放得下。退出不在底栏：它是 Ctrl+C 两下，第一次会自己弹提示。
+66 列最先被裁的是移动提示（`↑/↓`）与 `ctrl+r`；`Tab`、`Shift+Tab` 与  始终保留。本地源码的 `ctrl+e 路径`（优先级 30）只在 100 列出现，66 列被裁掉，`ctrl+p 命令`（优先级 50）在 66 列只剩 Welcome 与 Result 两页放得下； 仍能挤进时它就还在。英文的 Options（下方行，本地源码）连 100 列都放不下它，中文放得下。退出不在底栏：它是 Ctrl+C 两下，第一次会自己弹提示。
 
 新增文案：`key_below`（下方选项 / options below）；`key_ends`（首末）、`key_page`（翻页）沿用上一轮。
 
@@ -264,12 +261,11 @@ Management（`ManagementScreen`）是唯一菜单；子页是列表。
 | 动作 | 旧键 | 新键 | 说明 |
 |---|---|---|---|
 | 退出 | `q` → `ctrl+x` → **`ctrl+c` 两次** | 最终回到 Ctrl+C：一次提示、5 秒内第二次退出；`ctrl+x` 不再绑定 |
-| 帮助 | `?` | `ctrl+k`（`?` 隐藏别名） | 终端里 `Ctrl+?` 无法可靠输入；`?` 继续可用但不上海报 |
 | 重试 / 重新检测 | `r` | `ctrl+r` | 单字母 r 不再占 |
 | 日志 | `l` | `ctrl+l` | l 让给“右” |
 | 命令详情 | `t` | `ctrl+e` | e = expand |
 | 新建快照 | `c` | `ctrl+n` | n = new |
-| 命令 / 管理 | `^P` | `ctrl+p`（底栏写全） | 已经是 Ctrl；现在打开 Textual 内置面板，管理区暂时没有向导入口 |
+| 命令 / 管理 | `^P` | `ctrl+p`（底栏写全） | 已经是 Ctrl；现在打开 Textual 内置面板，面板内含「管理」 |
 | 导航 | 仅方向键 | 增加 `j/k`、`h/l`、`g/G` | 别名，挂在原动作上 |
 
 ### 8.1b 本轮换页键（旧 → 新）
@@ -293,13 +289,12 @@ Management（`ManagementScreen`）是唯一菜单；子页是列表。
 | `ctrl+z` | 中止 | raw 模式下就是普通按键；cooked 终端会把它当挂起（§9.3） |
 | `ctrl+\` | 不用 | SIGQUIT |
 | `ctrl+a` / `ctrl+b` | 不用 | tmux / screen 前缀 |
-| `ctrl+p` | Textual 命令面板 | `ENABLE_COMMAND_PALETTE=True`；面板是框架的（Keys / Quit / Screenshot / Theme），安装器命令暂不注入；shell 里是上一条历史，但 TUI 独占输入 |
+| `ctrl+p` | Textual 命令面板 | `ENABLE_COMMAND_PALETTE=True`；面板是框架的（Keys / Quit / Screenshot / Theme）加当前页的安装器命令（`ui/palette.py`）；shell 里是上一条历史，但 TUI 独占输入 |
 | `ctrl+x` | 不绑 | 退出改用 Ctrl+C×2；`ctrl+x` 留空，避免两个退出键 |
 | `ctrl+r` | 重试 / 重检 | R = retry；shell 的反向搜索在 TUI 里不生效 |
 | `ctrl+l` | 日志 | L = log；shell 的清屏同理 |
 | `ctrl+e` | 详情 / 本地路径 | E = expand / edit；两处上下文不重叠 |
 | `ctrl+n` | 新建 | N = new |
-| `ctrl+k` | 帮助 | K = keys；`Ctrl+?` 打不出来，所以不选它 |
 | `ctrl+c` | 退出（两次） | 其它页面由 App 接住：一次提示、5 秒内第二次退出；运行页与运行中的菜单动作被隐藏的 `run.guard` 吞掉（不中止也不退出）；模态问题里被屏蔽 |
 | `ctrl+u` / `ctrl+d` | 日志翻页 | 只读视图；这里的 `ctrl+d` 不会结束程序。其它页面不绑 |
 
@@ -330,7 +325,7 @@ Management（`ManagementScreen`）是唯一菜单；子页是列表。
 | `RadioSet` 的箭头只移动一个不可见的“光标”，等 Space 才改值 | `CursorKeys` 丢掉 `up/down/left/right` 绑定，页面按值移动（标记跟着动） |
 | `Checkbox`/`RadioButton` 自带 `enter,space`，会吃掉页面的 Enter | `EnterPasses` 在构造时把 `enter` 从行控件的绑定里摘掉 |
 | Textual `Footer` 按焦点控件合并绑定，会隐藏本页提示 | 自绘 `KeyFooter`，只读注册表 |
-| 窄屏按字符裁剪，提示被切一半 | `fit()` 按实际宽度整行裁，帮助优先级 1 |
+| 窄屏按字符裁剪，提示被切一半 | `fit()` 按实际宽度整行裁，按优先级保留 |
 | 对话框里的字母键抢走输入 | 无 `word` 时 `h/l/j/k` 移焦点；有输入框时 `check_action` 禁用这组绑定 |
 
 ### 8.4 历史迁移表（首版动作 → 新 ID）
@@ -339,7 +334,7 @@ Management（`ManagementScreen`）是唯一菜单；子页是列表。
 |---|---|---|---|
 | `cycle_language` | Welcome | `welcome.language` | `←/→`（`h/l` 别名） |
 | `open_system` | Welcome | `wizard.next` | `Enter` |
-| `open_manage` | Welcome / Result | `app.commands`（旧命令菜单；现由 `ctrl+p` 打开 Textual 面板，管理区暂时没有入口） | `ctrl+p` |
+| `open_manage` | Welcome / Result | `app.commands`（`ctrl+p` 的 Textual 面板内含「管理」） | `ctrl+p` |
 | `quit`（Welcome 屏） | Welcome | —（App 级） | `ctrl+c` 两次 |
 | `move(±1)` | Checks | `check.move` | `↑/↓`（`j/k` 别名） |
 | `refresh` | Checks | `check.refresh` | `ctrl+r` |
@@ -356,7 +351,6 @@ Management（`ManagementScreen`）是唯一菜单；子页是列表。
 | `back` | 菜单 / 列表 / 日志 | `wizard.back` | `Esc` |
 | `toggle` | Units | `unit.toggle` | `Enter`（`Space` 别名） |
 | `create` | Snapshots | `snapshot.create` | `ctrl+n` |
-| `help` | 全部 | `help.open` | `ctrl+k`（`?` 隐藏别名） |
 | `goto_step` + `JUMP_KEYS` | 向导 | — | 删除 |
 | App `ctrl+q` | 全局 | — | 删除 |
 
@@ -376,7 +370,7 @@ class Action:
     label: str                    # strings key，如 "key_next"
     contexts: frozenset[str]      # {"wizard.checks", "wizard.options"}
     priority: int = 50            # 底栏裁剪顺序，小者优先保留
-    hidden: bool = False          # 生效、进帮助、不占底栏
+    hidden: bool = False          # 生效、不占底栏
     danger: bool = False          # 危险色；单键入口也可以（Y、Ctrl+Z）
 
 ACTIONS: tuple[Action, ...] = (...)
@@ -389,7 +383,7 @@ def resolve(contexts, overrides=None, budget=None) -> list[tuple[str, str, str]]
 
 - 屏幕声明 `CONTEXT: str`；控件声明 `context`（复选行/单选组/列表）。
 - `ChromeScreen._bind_keys()` 改为 `resolve()` 的消费者；`DescendantFocus`/`DescendantBlur` 与 `Resize` 时重解析（宽度作为 budget）并 `refresh_bindings()`。
-- 底栏仍是 Textual `Footer`（读 screen 的 bindings），帮助覆盖层读同一 `resolve()` 结果；两者不可能不一致。
+- 底栏读 `resolve()` 的结果；两者不可能不一致。
 - 菜单行由 `ManagementScreen` 声明 `(id, 标签, 计数, 启用谓词)`，`[n]` 由顺序生成 → 禁用项自然保留槽位。
 - 冲突检测：`resolve()` 对同一上下文内的重复键 `raise`，测试里对每个上下文跑一遍。
 
@@ -402,7 +396,7 @@ def resolve(contexts, overrides=None, budget=None) -> list[tuple[str, str, str]]
 ```
 
 - 未知动作 ID 与配置里其它未知键一样 `SystemExit`，并列出合法 ID。
-- 覆盖在 App 构造前应用（模块级 `apply_overrides`），底栏/帮助/绑定自动跟随。
+- 覆盖在 App 构造前应用（模块级 `apply_overrides`），底栏/绑定自动跟随。
 - 不支持改“上下文”，只改键位；空数组表示禁用该动作。
 
 ### 9.3 终端冲突（默认键位里一个都不出现）
@@ -417,7 +411,7 @@ def resolve(contexts, overrides=None, budget=None) -> list[tuple[str, str, str]]
 | `Ctrl+D` | shell 的 EOF | 只在日志视图做半页（只读，且没有 shell 在读） |
 | `Ctrl+A` / `Ctrl+B` | tmux/screen 前缀 | 不绑 |
 | `Ctrl+C` | SIGINT；同时是 Textual 的复制 | 运行页/运行中的菜单动作由隐藏的 `run.guard` 吞掉；其余页面是 App 的“Ctrl+C×2 退出”；模态里不生效 |
-| `Ctrl+R` / `Ctrl+L` / `Ctrl+E` / `Ctrl+N` / `Ctrl+P` / `Ctrl+K` | shell/readline 的常用键，但 TUI 独占输入 | 全部只做功能键（§8.2）；`Ctrl+P` 是 Textual 面板，`Ctrl+X` 不绑 |
+| `Ctrl+R` / `Ctrl+L` / `Ctrl+E` / `Ctrl+N` / `Ctrl+P` / `Ctrl+K` | shell/readline 的常用键，但 TUI 独占输入 | 全部只做功能键（§8.2）；`Ctrl+P` 是含安装器命令的 Textual 面板，`Ctrl+X` 不绑 |
 | `Alt-<键>` | 终端/SSH 下常被拆成裸 Esc，产生误后退 | 不绑任何 Alt 组合 |
 | `Esc` 时序 | 真终端里裸 Esc 不等待；箭头是 `ESC [` 序列 | 只用裸 `Esc`；不依赖“Esc 连按” |
 | `F1–F12` | macOS/tmux/终端常拦截 | 默认不用（F5 已删） |
@@ -438,11 +432,12 @@ def resolve(contexts, overrides=None, budget=None) -> list[tuple[str, str, str]]
 
 1. 每个 context：`resolve()` 无重复键；每个动作都有 zh、en 标签（`Strings("zh")/Strings("en")` 不返回 key 本身）。
 2. 底栏：对 §7 的每个 (屏幕, 焦点, 状态) 断言**整行文本**在 100×30 与 66×20 下与表一致，且 `cell_len ≤ 66`。
-3. 一致性：底栏出现的每一段文本都能在 `resolve()` 里找到同名 label 的动作，且该动作有 `action_*` 方法；帮助行 ⊇ 底栏行。
+3. 一致性：底栏出现的每一段文本都能在 `resolve()` 里找到同名 label 的动作，且该动作有 `action_*` 方法。
 4. 禁用：构造“无单元/无日志”的管理区，断言 `[5]`/`[4]` 仍在行文本里、带文字标记、`check_action` 为 False、底栏不出现其主动作。
 5. 危险动作：`confirm.install`、`run.abort`、`menu.item.uninstall`、`snapshot.rollback`；`confirm.install` 只存在于确认页（`Y` 之前必须经过 Review），卸载与回滚经过 `ConfirmDialog`，`run.abort` 直接生效。
-5b. 本地源码：`tests/ui/test_local_source.py` 断言检测顺序、脏工作区、找不到时留空并提示、`ctrl+e` 只在本地源码时可开、空路径与非法路径留在对话框并给原因、`~` 展开、接受后进入 `opts.local_path` 并出现在 Review 的计划里，以及 66 列底栏裁掉提示而帮助仍列；`tests/test_source.py`（`detect_local`/`local_candidates`/`inspect_local`）与 `tests/test_workflow.py`（`local_path` 覆盖 `--root`，其它模式忽略它）补后端一半。
-5c. 命令面板：`ctrl+p` 由 Textual 打开内置面板，安装器命令暂不注入；旧命令菜单的测试改为直接打开目标屏幕。`tests/ui/test_navigation.py` 钉住各页底栏仍写 `ctrl+p 命令`，帮助仍列出该提示；`tests/ui/test_keymap.py` 把 `app.commands` 当提示行而不是绑定。
+5b. 本地源码：`tests/ui/test_local_source.py` 断言检测顺序、脏工作区、找不到时留空并提示、`ctrl+e` 只在本地源码时可开、空路径与非法路径留在对话框并给原因、`~` 展开、接受后进入 `opts.local_path` 并出现在 Review 的计划里，以及 66 列底栏裁掉提示；`tests/test_source.py`（`detect_local`/`local_candidates`/`inspect_local`）与 `tests/test_workflow.py`（`local_path` 覆盖 `--root`，其它模式忽略它）补后端一半。
+5c. 命令面板：`ctrl+p` 由 Textual 打开内置面板，`ui/palette.py` 把当前页 `commands()` 注入其中；`tests/ui/test_palette.py` 断言面板载入 provider、列出并运行「管理」、跳过禁用项。旧命令菜单的测试仍直接打开目标屏幕。`tests/ui/test_navigation.py` 钉住各页底栏仍写 `ctrl+p 命令`；`tests/ui/test_keymap.py` 把 `app.commands` 当提示行而不是绑定。
+5d. 主题：`tests/ui/test_theme.py` 断言 `system` 是默认且 `ansi_default` 生效、`ansi-light` 强制浅底、Textual 预设切换后 CSS 变量立即变化、选择被写进 settings；`tests/test_settings.py` 与 `test_entry.py` 覆盖持久化和 `--theme`/config/`KOS_THEME`/记忆值的优先级。
 6. 键位覆盖：`{"wizard.previous": "b"}` 后底栏出现 `b 上一步`，`esc` 不再后退。
 7. 导航链：Welcome（Esc 不动）→ Checks → Options → Review → Confirm（`N` 回 Review）→ Esc/Shift+Tab 逐层回到 Welcome。
 8. 数字：向导页没有数字绑定；管理区 `1..6` 命中对应行；禁用行按数字无状态变化。
@@ -453,11 +448,10 @@ def resolve(contexts, overrides=None, budget=None) -> list[tuple[str, str, str]]
 ## 10. 未决 / 后续
 
 - 日志暂停（`key_pause`/`key_resume` 文案已在）仍未实现。若要做，只能占一个 Ctrl 键（建议 `ctrl+o`，`ctrl+p` 已是 Textual 面板），且只出现在 Installation——与“进度页只留中止”相冲突，倾向**先不做**。
-- Result 的按钮文本保持单词（「重试」/「退出」），键位写在底栏与帮助里，不再在按钮上贴 `[r]`。
+- Result 的按钮文本保持单词（「重试」/「退出」），键位写在底栏里，不再在按钮上贴 `[r]`。
 - 侧栏数字删除后，`sidebar` 是否加行号仍待定；点击目标本来就可见，倾向不加。
 
 ---
-
 ## 11. 实现记录（首版与 §1–§10 的差异）
 
 > 这是**上一轮**的记录；本轮（§12）覆盖其中与 Ctrl/Vim 有关的行。

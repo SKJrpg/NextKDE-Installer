@@ -32,7 +32,6 @@ if HAS_TEXTUAL:
     from installer.ui.app import KosApp
     from installer.ui.screens.options import OptionsScreen
     from installer.ui.screens.review import ReviewScreen
-    from installer.ui.widgets.help import HelpScreen
     from installer.ui.widgets.local_path import LocalPathDialog
 
 
@@ -236,17 +235,3 @@ class LocalSourceTest(unittest.IsolatedAsyncioTestCase):
                             steps[0].argv[0])
 
     # -- narrow terminal -------------------------------------------------
-    async def test_66_columns_drops_the_hint_but_help_keeps_it(self) -> None:
-        work = make_checkout(self.base / "chosen")
-        app = self.make_app(self.make_paths(work))
-        async with app.run_test(size=(66, 20)) as pilot:
-            await self.to_options(pilot)
-            await self.detected(pilot, app)
-            await self.to_local(pilot)
-            self.assertEqual(foot(app), "⏎ options below  Tab next  "
-                                        "Shift+Tab back  ctrl+k help")
-            await pilot.press("ctrl+k")
-            await pilot.pause()
-            self.assertIsInstance(app.screen, HelpScreen)
-            self.assertIn(("ctrl+e", Strings("en")("key_path")),
-                          [tuple(row) for row in app.screen.rows])

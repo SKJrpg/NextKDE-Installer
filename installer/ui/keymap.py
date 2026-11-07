@@ -35,7 +35,6 @@ _KEY_NAMES = {
     "enter": "⏎", "escape": "esc", "space": "space", "tab": "Tab",
     "shift+tab": "Shift+Tab", "left": "←", "right": "→", "up": "↑",
     "down": "↓", "pageup": "PgUp", "pagedown": "PgDn",
-    "question_mark": "?",
     "G": "G",
 }
 _ASCII = {"⏎": "Enter", "←": "left", "→": "right", "↑": "up", "↓": "down",
@@ -191,8 +190,6 @@ ACTIONS: tuple[Action, ...] = (
            display="Tab", bind=("focus_next",)),
     Action("focus.prev", ("shift+tab",), "key_focus_prev", OTHERS, 80, hidden=True,
            display="Shift+Tab", bind=("focus_prev",)),
-    Action("help.open", ("ctrl+k",), "key_help", ALL, 1, display="ctrl+k",
-           aliases=("question_mark",)),
 )
 
 _BY_ID = {action.id: action for action in ACTIONS}

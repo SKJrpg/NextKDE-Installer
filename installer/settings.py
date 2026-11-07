@@ -1,8 +1,9 @@
-"""The two choices the installer remembers between runs.
+"""The choices the installer remembers between runs.
 
-Language and source channel are user preferences, not installation state: they
-are small, safe to reapply, and live under the installer's XDG state root so a
-throwaway ``XDG_STATE_HOME`` (tests, a portable run) keeps them isolated too.
+Language, source channel and theme are user preferences, not installation
+state: they are small, safe to reapply, and live under the installer's XDG
+state root so a throwaway ``XDG_STATE_HOME`` (tests, a portable run) keeps them
+isolated too.
 """
 
 from __future__ import annotations
@@ -27,16 +28,21 @@ def load(paths) -> dict[str, str]:
         remembered["lang"] = data["lang"]
     if data.get("source") in SOURCES:
         remembered["source"] = data["source"]
+    if isinstance(data.get("theme"), str) and data["theme"].strip():
+        remembered["theme"] = data["theme"].strip()
     return remembered
 
 
-def save(paths, *, lang: str | None = None, source: str | None = None) -> None:
-    """Update one or both choices; the other remembered value survives."""
+def save(paths, *, lang: str | None = None, source: str | None = None,
+         theme: str | None = None) -> None:
+    """Update some choices; the other remembered values survive."""
     remembered = load(paths)
     if lang in LANGUAGES:
         remembered["lang"] = lang
     if source in SOURCES:
         remembered["source"] = source
+    if isinstance(theme, str) and theme.strip():
+        remembered["theme"] = theme.strip()
     if not remembered:
         return
     path = paths.settings_file

@@ -44,12 +44,12 @@ installer/
     askpass.py          sudo shim + askpass helper: one answer per blocked sudo call
   ui/
     app.py              KosApp: wizard state, workers, palette, settings, cancel/quit
-    keymap.py           the one key table; footers and help resolve from it
-    theme.py            resolve_mode: --theme / KOS_THEME -> dark|light; dark default
+    keymap.py           the one key table; footers resolve from it
+    theme.py            system theme + ansi pair + Textual presets; resolve_theme
     theme/app.tcss      the stylesheet: chrome, sidebar, lists, dialogs, sudo bar
     screens/            welcome, system, options, review, confirm, installation,
                         result, and the management area
-    widgets/            footer, help, confirm, about, local path, sudo bar
+    widgets/            footer, confirm, about, local path, sudo bar
   render/
     plain.py            the same plan without a TTY; NO_COLOR aware
 tests/                  offline unit tests (tests/, tests/core/, tests/ui/)
@@ -199,30 +199,64 @@ footer. The management area is a `ChromeScreen` without the sidebar.
 
 Screens: Welcome, Checks, Options, Review, Confirm, Installation, Result, plus
 the management area (Management, Units, Snapshots, Logs, LogViewer) and the
-modal Help, About, ConfirmDialog and LocalPathDialog.
+modal About, ConfirmDialog and LocalPathDialog.
 
-### 7.2 Keys, footer and help
+### 7.2 Keys and footer
 
 `keymap.py` is the one key table. Each screen declares a context; the focused
 widget may add its own. `keymap.resolve()` feeds the Textual bindings, the
-one-line footer and the `ctrl+k` overlay, so the three cannot disagree. Config
+one-line footer and the command table, so the two cannot disagree. Config
 `keys` can override an action.
 
 - `Tab` / `Shift+Tab` page the wizard; `Esc` is the back alias.
 - `j/k`, `h/l` and `g/G` are Vim aliases on existing actions.
-- `ctrl+c` twice quits (first press warns); `ctrl+z` aborts a run; `ctrl+k`
-  opens help.
+- `ctrl+c` twice quits (first press warns); `ctrl+z` aborts a run.
 - Confirm is a two-key page: `y` installs, `n` goes back; Enter, Tab, arrows,
   digits and Vim keys are inert.
 
+Appearance is a theme. `system` is the default and the original terminal-native
+look: the terminal's background, text and ANSI palette, following the
+terminal's reported light/dark mode. Textual's `ansi-dark` / `ansi-light` keep
+that palette but force a black or white body; `dark`/`light` select that pair.
+Any other name is one of Textual's presets (`nord`, `gruvbox`, ...). `KosApp`
+registers `system` (built from the resolved mode), selects
+`--theme`/config/`KOS_THEME` or the remembered name, and
+`get_css_variables` lifts the forced ANSI pair's body/surface/text variables
+off `ansi_default` (Textual's own ANSI themes leave the background to the
+terminal). `theme/app.tcss` reads `$background`, `$foreground`, `$surface`,
+`$error`, `$success`, `$text-disabled` and `$scrollbar*`, so a preset repaints
+the whole wizard.
+
 ### 7.3 Command palette
 
-`KosApp.ENABLE_COMMAND_PALETTE = True`, so `ctrl+p` opens Textual's own
-`CommandPalette` (Keys, Quit, Screenshot, Theme; Maximize/Minimize when a
-focusable widget allows). The installer's own commands are deliberately **not**
-injected yet. The old `widgets/commands.py` menu is retained but unreachable
-from `ctrl+p`; management tests open their screens directly. Until installer
-commands are added to the palette, the management area has no wizard key.
+`ctrl+p` opens `ui/command_palette.py:CommandPaletteScreen`, a custom
+`ModalScreen[None]`: a centered 68-wide panel (max 80% high) with an opaque
+`$background` body, title and `esc` hint. The screen itself is transparent, so the
+page behind stays fully visible and unchanged; only the panel is opaque. The
+dimensions are Python constants in `command_palette.py` and mirrored in
+`theme/app.tcss`.
+
+Commands come from a small registry (`PaletteCommand`, `register`,
+`build_commands`). `_screen_commands` reuses the active screen's
+`commands()` table (language left out; disabled rows keep their reason);
+`_app_commands` adds Theme, wizard back/goto, start-install on Review, and abort
+only while a worker is actually active. Confirm and Installation are excluded
+from the generic table, so the palette cannot bypass the install gate. Ids are
+deduplicated. Rows are grouped by category, disabled category headers are
+skipped by `OptionList`, shortcuts sit on the right, and `Matcher` filters title,
+description, category and keywords. Empty results show one disabled message.
+
+`AUTO_FOCUS = "#command-input"` focuses the search on mount; Up/Down/Enter/Esc/
+Ctrl+U are screen-level priority bindings so they work while the input is
+focused. The parent screen is captured at construction; cancel restores its
+focused widget through the screen stack, while a chosen command dismisses first
+and runs after the refresh, so focus and the panel are never half-torn down.
+Exceptions become an error toast instead of killing the app. The Theme row
+opens `palette.py:ThemePalette`, the same panel filled with theme names and an
+always-visible search: typing or moving the highlight previews the theme live,
+`Enter` confirms and remembers it, and `Escape` restores the previous theme.
+The preview is never written to settings. The old
+`widgets/commands.py` menu is retained but unreachable from `ctrl+p`.
 
 ### 7.4 Checks and Options detail
 
@@ -340,8 +374,6 @@ Known gaps:
 - `stable` is temporarily sealed off because of a release-branch bug: the
   Options row is disabled, `--source stable` is rejected, and a remembered
   value falls back to `main`.
-- Installer commands are not in Textual's palette yet; the management area has
-  no wizard key until they are.
 - `kosctl deps` / `deps --install` and `tools/kos-state.py` are missing
   upstream. The dependency probe still reads `kosctl doctor`, and on Arch the
   installer's own `pacman -S --needed` step covers the build packages; the

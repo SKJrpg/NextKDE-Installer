@@ -44,7 +44,6 @@ if HAS_TEXTUAL:
     from installer.ui.screens.units import UnitsScreen
     from installer.ui.screens.welcome import WelcomeScreen
     from installer.ui.widgets.confirm import ConfirmDialog
-    from installer.ui.widgets.help import HelpScreen
 
 
 UNITS = [manage.Unit("core", "1.0", "dirs", 4, "2026-01-01T00:00:00"),
@@ -52,50 +51,50 @@ UNITS = [manage.Unit("core", "1.0", "dirs", 4, "2026-01-01T00:00:00"),
 SNAPSHOTS = [manage.Snapshot("s1", "2026-01-01T00:00:00", "before", "config")]
 
 FOOTERS = {
-    "welcome": "Tab next  ←/→ language  ctrl+p commands  ctrl+k help",
+    "welcome": "Tab next  ←/→ language  ctrl+p commands",
     "checks": "↑/↓ select  Tab next  ctrl+r re-check  Shift+Tab back  "
-              "ctrl+p commands  ctrl+k help",
+              "ctrl+p commands",
     "options_source": "↑/↓ select  ⏎ options below  Tab next  Shift+Tab back  "
-                      "ctrl+p commands  ctrl+k help",
+                      "ctrl+p commands",
     "options_check": "↑/↓ move  ⏎ confirm  space toggle  Tab next  "
-                     "Shift+Tab back  ctrl+p commands  ctrl+k help",
-    "review": "⏎ continue  ↑/↓ scroll  Tab next  ctrl+e details  Shift+Tab back  "
-              "ctrl+p commands  ctrl+k help",
+                     "Shift+Tab back  ctrl+p commands",
+    "review": "⏎ continue  ↑/↓ scroll  g/G first/last  Tab next  ctrl+e details  Shift+Tab back  "
+              "ctrl+p commands",
     "review_failed": "↑/↓ scroll  g/G first/last  ctrl+r retry  ctrl+l log  "
-                     "Shift+Tab back  ctrl+p commands  ctrl+k help",
-    "confirm": "y confirm  n cancel  ctrl+k help",
-    "installation": "ctrl+z abort  ctrl+k help",
-    "result_ok": "q Quit  ctrl+l log  ctrl+p commands  ctrl+k help",
-    "result_failed": "ctrl+r retry  q Quit  ctrl+l log  ctrl+p commands  ctrl+k help",
+                     "Shift+Tab back  ctrl+p commands",
+    "confirm": "y confirm  n cancel",
+    "installation": "ctrl+z abort",
+    "result_ok": "q Quit  ctrl+l log  ctrl+p commands",
+    "result_failed": "ctrl+r retry  q Quit  ctrl+l log  ctrl+p commands",
     "management": "1–6 go to  ↑/↓ select  g/G first/last  ⏎ open  esc back  "
-                  "ctrl+p commands  ctrl+k help",
+                  "ctrl+p commands",
     "units": "↑/↓ select  g/G first/last  ⏎ toggle  esc back  "
-             "ctrl+p commands  ctrl+k help",
+             "ctrl+p commands",
     "snapshots": "↑/↓ select  g/G first/last  ⏎ roll back  ctrl+n create  "
-                 "esc back  ctrl+p commands  ctrl+k help",
+                 "esc back  ctrl+p commands",
     "logs": "↑/↓ select  g/G first/last  ⏎ open  esc back  "
-            "ctrl+p commands  ctrl+k help",
+            "ctrl+p commands",
     "log_view": "↑/↓ scroll  ctrl+u/d page  g/G first/last  esc back  "
-                "ctrl+p commands  ctrl+k help",
+                "ctrl+p commands",
 }
 
 # At 66 columns the fit drops the secondary hints first; help always stays.
 FOOTERS_NARROW = {
-    "welcome": "Tab next  ←/→ language  ctrl+p commands  ctrl+k help",
-    "checks": "↑/↓ select  Tab next  Shift+Tab back  ctrl+k help",
-    "options_source": "⏎ options below  Tab next  Shift+Tab back  ctrl+k help",
-    "options_check": "⏎ confirm  space toggle  Tab next  Shift+Tab back  ctrl+k help",
-    "review": "⏎ continue  Tab next  Shift+Tab back  ctrl+k help",
-    "review_failed": "ctrl+r retry  Shift+Tab back  ctrl+k help",
-    "confirm": "y confirm  n cancel  ctrl+k help",
-    "installation": "ctrl+z abort  ctrl+k help",
-    "result_ok": "q Quit  ctrl+l log  ctrl+p commands  ctrl+k help",
-    "result_failed": "ctrl+r retry  q Quit  ctrl+l log  ctrl+p commands  ctrl+k help",
-    "management": "1–6 go to  ↑/↓ select  ⏎ open  esc back  ctrl+k help",
-    "units": "↑/↓ select  g/G first/last  ⏎ toggle  esc back  ctrl+k help",
-    "snapshots": "↑/↓ select  ⏎ roll back  ctrl+n create  esc back  ctrl+k help",
-    "logs": "↑/↓ select  g/G first/last  ⏎ open  esc back  ctrl+k help",
-    "log_view": "↑/↓ scroll  ctrl+u/d page  g/G first/last  esc back  ctrl+k help",
+    "welcome": "Tab next  ←/→ language  ctrl+p commands",
+    "checks": "↑/↓ select  Tab next  ctrl+r re-check  Shift+Tab back",
+    "options_source": "↑/↓ select  ⏎ options below  Tab next  Shift+Tab back",
+    "options_check": "↑/↓ move  ⏎ confirm  space toggle  Tab next  Shift+Tab back",
+    "review": "⏎ continue  ↑/↓ scroll  Tab next  ctrl+e details  Shift+Tab back",
+    "review_failed": "ctrl+r retry  Shift+Tab back",
+    "confirm": "y confirm  n cancel",
+    "installation": "ctrl+z abort",
+    "result_ok": "q Quit  ctrl+l log  ctrl+p commands",
+    "result_failed": "ctrl+r retry  q Quit  ctrl+l log  ctrl+p commands",
+    "management": "1–6 go to  ↑/↓ select  g/G first/last  ⏎ open  esc back",
+    "units": "↑/↓ select  g/G first/last  ⏎ toggle  esc back",
+    "snapshots": "↑/↓ select  ⏎ roll back  ctrl+n create  esc back",
+    "logs": "↑/↓ select  g/G first/last  ⏎ open  esc back",
+    "log_view": "↑/↓ scroll  ctrl+u/d page  g/G first/last  esc back",
 }
 
 
@@ -214,12 +213,6 @@ class KeySchemeTest(unittest.IsolatedAsyncioTestCase):
             await self.start_install(pilot)
             await self.wait_for(pilot, lambda: isinstance(app.screen, InstallationScreen))
             self.assertEqual(foot(app), FOOTERS_NARROW["installation"])
-            await pilot.press("ctrl+k")     # the guard has no row to offer
-            await pilot.pause()
-            keys = [key for key, _text in app.screen.rows]
-            self.assertIn("ctrl+z", keys)
-            self.assertNotIn("ctrl+c", keys)
-            self.assertTrue(all(text for _key, text in app.screen.rows))
             await pilot.press("escape")
             await pilot.pause()
             await pilot.press("ctrl+z")
@@ -364,64 +357,7 @@ class KeySchemeTest(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(app._exit)          # no bypass
             self.assertIsInstance(app.screen, ConfirmDialog)
 
-    async def test_help_overlay_does_not_arm_the_quit_gesture(self) -> None:
-        app = self.make_app()
-        async with app.run_test(size=(100, 30)) as pilot:
-            await pilot.press("tab")
-            await pilot.pause()
-            await pilot.press("ctrl+k")
-            await pilot.pause()
-            self.assertIsInstance(app.screen, HelpScreen)
-            await pilot.press("ctrl+c")          # closes the overlay, as any key does
-            await pilot.pause()
-            self.assertIsInstance(app.screen, SystemScreen)
-            self.assertFalse(app._exit)          # and did not arm a quit
-            await pilot.press("ctrl+c")
-            await pilot.pause()
-            self.assertIsInstance(app.screen, SystemScreen)
-            self.assertFalse(app._exit)
-
     # -- help overlay ------------------------------------------------------
-    async def test_help_is_ctrl_k_and_question_mark_still_works(self) -> None:
-        app = self.make_app()
-        async with app.run_test(size=(100, 30)) as pilot:
-            await pilot.press("tab")
-            await pilot.pause()
-            self.assertIn("ctrl+k help", foot(app))
-            self.assertNotIn("? help", foot(app))
-            await pilot.press("?")            # the hidden alias
-            await pilot.pause()
-            self.assertIsInstance(app.screen, HelpScreen)
-            await pilot.press("escape")
-            await pilot.pause()
-            await pilot.press("ctrl+k")       # and the advertised key
-            await pilot.pause()
-            self.assertIsInstance(app.screen, HelpScreen)
-
-    async def test_help_lists_what_the_footer_offers(self) -> None:
-        app = self.make_app()
-        async with app.run_test(size=(100, 30)) as pilot:
-            await self.to_review(pilot)
-            for _ in range(4):
-                screen = app.screen
-                offered = {(row.action.id) for row in screen.footer_rows()}
-                shown = set()
-                for keys, label in screen.help_rows():
-                    shown.add(label)
-                self.assertTrue(all(rows for rows in (offered,)))
-                await pilot.press("?")
-                await pilot.pause()
-                body = str(app.screen.query_one("#help_body").render())
-                for _keys, label in screen.help_rows():
-                    self.assertIn(label, body)
-                self.assertIn("Tab", body)          # hidden rows are in the overlay
-                await pilot.press("escape")
-                await pilot.pause()
-                if isinstance(app.screen, OptionsScreen):
-                    await pilot.press("escape")
-                    await pilot.pause()
-                break
-
     async def test_every_offered_binding_has_a_method(self) -> None:
         app = self.make_app()
         async with app.run_test(size=(100, 30)) as pilot:
@@ -441,32 +377,6 @@ class KeySchemeTest(unittest.IsolatedAsyncioTestCase):
                             callable(getattr(screen, "action_" + name, None)),
                             f"{type(screen).__name__}: no action_{name}")
 
-    async def test_help_on_checks_and_options(self) -> None:
-        app = self.make_app()
-        async with app.run_test(size=(66, 20)) as pilot:
-            await pilot.press("tab")
-            await pilot.pause()
-            await pilot.press("?")
-            await pilot.pause()
-            body = str(app.screen.query_one("#help_body").render())
-            self.assertIn("re-check", body)
-            self.assertIn("j/k", body)             # the Vim aliases are listed
-            self.assertNotIn("ctrl+e", body)        # details live on Review
-            self.assertIn("ctrl+p", body)           # the command menu is here
-            await pilot.press("escape")
-            await pilot.pause()
-            await pilot.press("tab")               # Options
-            await pilot.pause()
-            await pilot.press("enter")             # down to the first app row
-            await pilot.pause()
-            self.assertTrue(app.focused.id.startswith("app_"))
-            await pilot.press("?")
-            await pilot.pause()
-            body = str(app.screen.query_one("#help_body").render())
-            self.assertIn("toggle", body)
-            self.assertIn("move", body)
-            self.assertIn("confirm", body)
-
     async def test_a_config_override_changes_the_footer_and_the_key(self) -> None:
         keymap.apply_overrides({"wizard.previous": "b"})
         app = self.make_app()
@@ -475,7 +385,7 @@ class KeySchemeTest(unittest.IsolatedAsyncioTestCase):
             await pilot.pause()
             self.assertEqual(foot(app),
                              "↑/↓ select  Tab next  ctrl+r re-check  b back  "
-                             "ctrl+p commands  ctrl+k help")
+                             "ctrl+p commands")
             await pilot.press("b")
             await pilot.pause()
             self.assertIsInstance(app.screen, WelcomeScreen)

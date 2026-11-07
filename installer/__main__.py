@@ -102,9 +102,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lang", choices=("zh", "en"))
     parser.add_argument("--source", choices=("stable", "main", "local"),
                         help="source release to install; local keeps this checkout untouched")
-    parser.add_argument("--theme", choices=("system", "dark", "light"),
-                        help="terminal appearance; dark is the default, "
-                             "system follows the terminal's background")
+    parser.add_argument("--theme", metavar="NAME",
+                        help="appearance: system (default, follows the terminal), "
+                             "dark/light aliases, or a Textual theme such as nord")
     parser.add_argument("--apps", nargs="?", const="all", metavar="LIST",
                         help="also install the standalone apps; LIST narrows it (calendar,todo)")
     parser.add_argument("--lockscreen", action="store_true", help="also install the lock screen theme")
@@ -129,8 +129,8 @@ def main(argv: list[str] | None = None) -> int:
     config = _load_config(args.config) if args.config else {}
     if config.get("source") not in (None, "stable", "main", "local"):
         parser.error("config source must be 'stable', 'main' or 'local'")
-    if config.get("theme") not in (None, "system", "dark", "light"):
-        parser.error("config theme must be 'system', 'dark' or 'light'")
+    if config.get("theme") is not None and not isinstance(config["theme"], str):
+        parser.error("config theme must be a theme name")
     opts = _options(args, config, remembered.get("source"))
     unknown = opts.app_set - set(ALL_APPS)
     if unknown:
@@ -270,11 +270,15 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(str(error))
 
     # The screen starts from the same Options the flags and config made, so
-    # `--source local --apps todo` is already selected when it opens. The theme
-    # defaults to dark; the flag wins over the config, both over KOS_THEME.
+    # `--source local --apps todo` is already selected when it opens. Theme:
+    # the flag beats config, both beat KOS_THEME, which beats the theme picked
+    # in the palette last time.
+    theme = (args.theme or config.get("theme")
+             or os.environ.get("KOS_THEME", "").strip()
+             or remembered.get("theme"))
     return int(KosApp(opts=opts, paths=paths, lang=lang, system=system,
                       remember=True, check_packages=True,
-                      mode=args.theme or config.get("theme")).run() or 0)
+                      theme=theme).run() or 0)
 
 
 if __name__ == "__main__":

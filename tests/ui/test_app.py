@@ -25,7 +25,6 @@ HAS_TEXTUAL = importlib.util.find_spec("textual") is not None
 
 if HAS_TEXTUAL:
     from rich.cells import cell_len
-    from textual.command import CommandPalette
     from textual.widgets import Button, Checkbox, RadioButton
 
     from installer import settings
@@ -33,6 +32,7 @@ if HAS_TEXTUAL:
     from installer.paths import Paths
     from installer.strings import Strings
     from installer.ui.app import KosApp
+    from installer.ui.command_palette import CommandPaletteScreen
     from installer.ui.screens.confirm import ConfirmScreen
     from installer.ui.screens.options import (DETAILS, LOWER_ROWS, SOURCE_ROWS,
                                                OptionsScreen)
@@ -202,12 +202,13 @@ class AppShellTest(unittest.IsolatedAsyncioTestCase):
         app = self.make_app()
         async with app.run_test(size=(66, 20)) as pilot:
             await pilot.pause()
-            # ansi_default is what Textual renders for the terminal's own
-            # background; transparent at the root would be painted black.
+            # system keeps ansi_default, the terminal's own background;
+            # a transparent root would be painted black by the compositor.
             self.assertEqual(app.screen.styles.background.ansi, -1)
             self.assertEqual(app.styles.background.ansi, -1)
-            self.assertEqual(app.screen.query_one("Header").styles.background.a, 0)
-            self.assertEqual(app.screen.query_one("#footer").styles.background.a, 0)
+            # The chrome paints the same background.
+            self.assertEqual(app.screen.query_one("Header").styles.background.ansi, -1)
+            self.assertEqual(app.screen.query_one("#footer").styles.background.ansi, -1)
 
     async def test_header_icon_opens_the_command_palette(self) -> None:
         app = self.make_app()
@@ -215,7 +216,7 @@ class AppShellTest(unittest.IsolatedAsyncioTestCase):
             await pilot.pause()
             self.assertTrue(app.screen.query_one("HeaderIcon").display)
 
-    async def test_ctrl_p_opens_the_textual_command_palette(self) -> None:
+    async def test_ctrl_p_opens_the_command_palette(self) -> None:
         app = self.make_app()
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.pause()
@@ -223,9 +224,9 @@ class AppShellTest(unittest.IsolatedAsyncioTestCase):
             await pilot.press("ctrl+p")
             for _ in range(50):
                 await pilot.pause()
-                if isinstance(app.screen, CommandPalette):
+                if isinstance(app.screen, CommandPaletteScreen):
                     break
-            self.assertIsInstance(app.screen, CommandPalette)
+            self.assertIsInstance(app.screen, CommandPaletteScreen)
 
     async def test_probe_detail_follows_the_focused_row(self) -> None:
         app = self.make_app()

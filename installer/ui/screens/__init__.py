@@ -24,7 +24,6 @@ from ...strings import Strings
 from .. import keymap
 from ..widgets.commands import Choice, Command, CommandMenu
 from ..widgets.footer import KeyFooter
-from ..widgets.help import HelpScreen
 from ..widgets.sudo_bar import SudoBar
 
 STEPS = ("step_welcome", "step_system", "step_options", "step_review", "step_install")
@@ -141,26 +140,6 @@ class ChromeScreen(Screen):
         if footers:
             footers.first().show(self.footer_rows(), self.strings)
 
-    def help_rows(self) -> list[tuple[str, str]]:
-        """(key, description) for the overlay: every action available here.
-
-        The footer shows the primaries only; the overlay adds the one-letter
-        Vim aliases (j/k, h/l, g/G) so the scheme is discoverable.
-        """
-        ascii_only = self.strings.ascii
-        rows = []
-        for row in self.key_rows():
-            if not self._available(row) or not row.action.label:
-                continue        # a hidden guard has nothing to describe
-            key = row.action.display or keymap.display_key(row.keys[0], ascii_only)
-            letters = [keymap.display_key(alias, ascii_only)
-                       for alias in row.aliases if len(alias) == 1]
-            if letters:
-                key = f"{key} {'/'.join(letters)}"
-            rows.append((keymap.display_key(key, ascii_only),
-                         self.strings(row.action.label)))
-        return rows
-
     def apply_language(self, strings: Strings) -> None:
         self.strings = strings
         self._bind_keys()
@@ -180,7 +159,6 @@ class ChromeScreen(Screen):
                 Choice("English", partial(app.set_language, "en"))),
             selected=0 if app.lang == "zh" else 1))
         rows += [
-            Command("help", s("cmd_help"), self.action_help_open, shortcut="ctrl+k"),
             Command("about", s("about_title"), self._open_about),
             Command("quit", s("quit"), self._quit),
         ]
@@ -225,9 +203,6 @@ class ChromeScreen(Screen):
         self.app.exit(self.app.exit_code)
 
     # -- shared actions ---------------------------------------------------
-    def action_help_open(self) -> None:
-        self.app.push_screen(HelpScreen(self.strings, self.help_rows()))
-
     def action_run_abort(self) -> None:
         self.app.abort()
 

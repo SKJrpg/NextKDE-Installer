@@ -38,7 +38,6 @@ if HAS_TEXTUAL:
     from installer.ui.theme import resolve_mode
     from installer.ui.widgets.about import AboutScreen
     from installer.ui.widgets.commands import CommandMenu
-    from installer.ui.widgets.help import HelpScreen
     from installer.ui.widgets.local_path import LocalPathDialog
 
 
@@ -363,7 +362,7 @@ class CommandMenuTest(unittest.IsolatedAsyncioTestCase):
             await self.open_menu(pilot, app)
             rows = self.labels(app)
             self.assertEqual([row.split("  ")[0] for row in rows],
-                             ["Manage", "Language", "Help", "About", "Quit"])
+                             ["Manage", "Language", "About", "Quit"])
             self.assertFalse(any("theme" in row.lower() for row in rows))
 
     async def test_left_right_do_nothing_on_a_plain_row(self) -> None:
@@ -411,17 +410,10 @@ class CommandMenuTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("ctrl+p 命令", foot(app))
             self.assertEqual(app.strings("cmd_title"), "命令")
 
-    async def test_help_and_about_open(self) -> None:
+    async def test_about_opens(self) -> None:
         app = self.make_app()
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.pause()
-            await self.open_menu(pilot, app)
-            await self.choose(pilot, app, "Help")
-            await self.wait_for(pilot, lambda: isinstance(app.screen, HelpScreen))
-            await pilot.press("x")
-            await pilot.pause()
-            self.assertNotIsInstance(app.screen, HelpScreen)
-
             await self.open_menu(pilot, app)
             await self.choose(pilot, app, "About")
             await self.wait_for(pilot, lambda: isinstance(app.screen, AboutScreen))
@@ -447,9 +439,9 @@ class CommandMenuTest(unittest.IsolatedAsyncioTestCase):
             await self.open_menu(pilot, app)
             self.assertLessEqual(app.screen.query_one("#command_box").size.width, 66)
             labels = self.labels(app)
-            for name in ("Manage", "Language", "Help", "About", "Quit"):
+            for name in ("Manage", "Language", "About", "Quit"):
                 self.assertTrue(any(label.startswith(name) for label in labels), name)
-            self.assertEqual(len(labels), 5)
+            self.assertEqual(len(labels), 4)
             self.assertIn("English", labels[1])
             await pilot.press("escape")
             await pilot.pause()
@@ -457,8 +449,3 @@ class CommandMenuTest(unittest.IsolatedAsyncioTestCase):
             await pilot.press("tab")          # Checks: the hint is dropped
             await pilot.pause()
             self.assertNotIn("ctrl+p", foot(app))
-            await pilot.press("ctrl+k")
-            await pilot.pause()
-            self.assertIsInstance(app.screen, HelpScreen)
-            self.assertIn(("ctrl+p", Strings("en")("key_commands")),
-                          [tuple(row) for row in app.screen.rows])

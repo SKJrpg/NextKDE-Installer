@@ -31,8 +31,11 @@ original proposal is `design.md`, kept as history.
 - UI details were tightened: per-probe and per-option explanations, the OS
   install-path note, the 2-row sudo bar aligned with the log, the progress bar
   against the stage list, and Review's “提示” section with `j/k`/`g/G` scrolling.
-- `ctrl+p` opens Textual's command palette. Installer commands are deliberately
-  not injected yet.
+- `ctrl+p` opens the installer's own modal command palette, built from the
+  active screen's command table plus safe app-level actions. Its Theme command
+  lists `system`, the forced `ansi-dark`/`ansi-light` pair and Textual's presets;
+  moving the highlight previews live, Enter keeps and remembers, Escape
+  restores.
 
 ## Current shape
 

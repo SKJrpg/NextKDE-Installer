@@ -40,7 +40,6 @@ if HAS_TEXTUAL:
     from installer.ui.screens.result import ResultScreen
     from installer.ui.screens.review import ReviewScreen
     from installer.ui.screens.units import UnitsScreen
-    from installer.ui.widgets.help import HelpScreen
 
 PASSWORD = "hunter2-s3cret"
 
@@ -374,29 +373,6 @@ class SudoPromptTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsInstance(app.screen, UnitsScreen)   # Esc did not pop
             self.assertFalse(app.screen.busy)
             self.assertEqual(self.bars(app), [])
-
-    async def test_the_bar_waits_for_a_modal_to_close(self) -> None:
-        app = self.make_app(waiting=True)
-        async with app.run_test(size=(100, 30)) as pilot:
-            await self.to_installation(pilot)
-            await self.wait_screen(app, InstallationScreen)
-            await pilot.press("ctrl+k")
-            await pilot.pause()
-            self.assertIsInstance(app.screen, HelpScreen)
-
-            helper = self.ask_sudo(app)
-            await asyncio.sleep(0.5)
-            self.assertEqual(self.bars(app), [])       # no bar under the modal
-            self.assertIsNone(app._sudo_token)
-
-            await pilot.press("escape")
-            await pilot.pause()
-            await self.wait_bar(app, pilot)            # shown once help closes
-            self.assertIsInstance(app.screen, InstallationScreen)
-            await pilot.press("escape")                # deny, and finish
-            await asyncio.to_thread(helper.communicate, 30)
-            await self.wait_screen(app, ResultScreen)
-            await self.settle(pilot)
 
     async def test_the_bar_fits_at_66_columns(self) -> None:
         app = self.make_app(waiting=True)

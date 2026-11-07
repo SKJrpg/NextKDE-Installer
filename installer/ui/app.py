@@ -29,12 +29,14 @@ from ..detect import Probe, System, deps_report, detect, product_checkout
 from ..paths import Paths
 from ..plan import Options, build_plan
 from ..strings import Strings, choose_language
+from .command_palette import CommandPaletteScreen
+from .palette import ThemePalette
 from .screens.confirm import ConfirmScreen
 from .screens.installation import InstallationScreen
 from .screens.result import ResultScreen
 from .screens.review import ReviewScreen
 from .screens.welcome import WelcomeScreen
-from .theme import resolve_mode
+from .theme import FORCED_ANSI, resolve_mode, resolve_theme, system_theme
 from .widgets.confirm import ConfirmDialog
 
 
@@ -42,8 +44,7 @@ class KosApp(App, inherit_bindings=False):
     # The first Ctrl+C only warns; a second one within this window quits.
     CTRL_C_QUIT_WINDOW = 5.0
     CSS_PATH = "theme/app.tcss"
-    # Ctrl+P is Textual's command palette; the installer will add its own
-    # commands to it later. For now the palette exposes Textual's commands.
+    # Ctrl+P is our modal palette; Textual's own command provider is replaced.
     ENABLE_COMMAND_PALETTE = True
     # Inherited bindings are off, so Textual's ctrl+q quit is really gone.
     # Ctrl+C twice quits; while something runs, the screen's guard takes it.
@@ -52,19 +53,12 @@ class KosApp(App, inherit_bindings=False):
     def __init__(self, lang: str | None = None, system: System | None = None,
                  paths: Paths | None = None, *, opts: Options | None = None,
                  backend: BackendInfo | None = None,
-                 prepare=None, session_factory=None, mode: str | None = None,
+                 prepare=None, session_factory=None, theme: str | None = None,
                  remember: bool = False, check_packages: bool = False,
                  **kwargs) -> None:
-        # Native ANSI so the terminal's own background and palette show through
-        # instead of Textual painting its theme's colours over them.
-        super().__init__(ansi_color=True, **kwargs)
-        # Dark unless --theme / config / KOS_THEME names a mode; only an explicit
-        # "system" follows the terminal. Textual's own theme stays out of it:
-        # ansi_default is the terminal's background either way.
-        self.dark = resolve_mode(mode) == "dark"
-        # Secondary text: dim is quieter on a dark terminal, but on a light one it
-        # only fades towards white; ANSI 8 stays a readable grey there.
-        self.secondary_style = "dim" if self.dark else "bright_black"
+        # Each theme says whether its colours are native ANSI or Textual's own;
+        # ansi_color=None lets the active theme decide.
+        super().__init__(**kwargs)
         self.lang, _ = choose_language(lang)
         self.strings = Strings(self.lang)
         self.paths = paths or Paths.resolve()
@@ -113,6 +107,80 @@ class KosApp(App, inherit_bindings=False):
         # The package probe costs seconds (one package-manager call per package),
         # so the entry point leaves it to a worker after the first screen.
         self._check_packages = check_packages
+        # Appearance last: select the requested built-in theme, then hand the
+        # stylesheet the fresh variables before the first parse (it was built
+        # with Textual's default theme).
+        self._theme_ready = False
+        self._theme_preview = False
+        # `system` is always in the list, even when another theme starts.
+        self.register_theme(system_theme(resolve_mode("system")))
+        self.theme = resolve_theme(theme)
+        self.dark = self.current_theme.dark
+        self.secondary_style = "dim" if self.dark else "bright_black"
+        self.stylesheet.set_variables(self.get_css_variables())
+        self._theme_ready = True
+
+    def get_css_variables(self) -> dict[str, str]:
+        """Give the ANSI pair a background that matches its name.
+
+        Textual's ``ansi-dark``/``ansi-light`` normally paint ``ansi_default``,
+        which follows whatever background the terminal has; forcing the mode is
+        the point of the pair here. The terminal's ANSI palette still supplies
+        every other colour.
+        """
+        variables = super().get_css_variables()
+        theme = self.current_theme
+        if theme.name in FORCED_ANSI:
+            background = "ansi_black" if theme.dark else "ansi_white"
+            foreground = "ansi_white" if theme.dark else "ansi_black"
+            overrides = {
+                "background": background,
+                "foreground": foreground,
+                "surface": background,
+                "panel": background,
+                "primary-background": background,
+                "secondary-background": background,
+                "text": foreground,
+                "text-muted": f"{foreground} 60%",
+                "text-disabled": "ansi_bright_black",
+                "input-cursor-background": foreground,
+                "input-cursor-foreground": background,
+                "input-selection-foreground": foreground,
+                "block-hover-background": f"{foreground} 10%",
+            }
+            variables.update(overrides)
+            self.theme_variables.update(overrides)
+        return variables
+
+    def _watch_theme(self, theme_name: str) -> None:
+        """Follow the selected theme's mode and remember a runtime choice."""
+        super()._watch_theme(theme_name)
+        self.dark = self.current_theme.dark
+        # Secondary text: dim is quieter on a dark terminal, but on a light one
+        # it only fades towards white; ANSI 8 stays a readable grey there.
+        self.secondary_style = "dim" if self.dark else "bright_black"
+        if (getattr(self, "_theme_ready", False) and not self._theme_preview
+                and self._remember):
+            settings.save(self.paths, theme=theme_name)
+
+    def search_themes(self) -> None:
+        """Preview themes as the highlight moves; cancel puts the old one back."""
+        self.push_screen(ThemePalette(self.screen, self.strings))
+
+    def action_command_palette(self) -> None:
+        """Ctrl+P: the grouped, searchable installer command palette."""
+        if not self.use_command_palette:
+            return
+        if isinstance(self.screen, CommandPaletteScreen):
+            return
+        self.push_screen(CommandPaletteScreen(self.screen, self.strings))
+
+    def _end_theme_preview(self, confirmed: bool, previous: str) -> None:
+        if not confirmed and previous:
+            self.theme = previous
+        self._theme_preview = False
+        if confirmed and self._remember:
+            settings.save(self.paths, theme=self.theme)
 
     def action_help_quit(self) -> None:
         """Ctrl+C twice quits; the first press only says so.

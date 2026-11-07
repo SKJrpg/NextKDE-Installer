@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -130,6 +131,82 @@ class EntryTest(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertEqual(captured["opts"].source, "local")
+
+    @unittest.skipUnless(HAS_TEXTUAL, "textual is not vendored (run tools/vendor.py)")
+    def test_remembered_theme_is_a_default(self) -> None:
+        captured = {}
+
+        class FakeApp:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            def run(self) -> int:
+                return 0
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(sys, "stdout", Tty()), \
+                mock.patch.object(sys, "stdin", Tty()), \
+                mock.patch.dict(os.environ, {"KOS_THEME": ""}), \
+                mock.patch("installer.__main__.settings.load",
+                           return_value={"theme": "nord"}), \
+                mock.patch("installer.__main__.detect", return_value=fake_system()), \
+                mock.patch("installer.__main__.build_plan", return_value=fake_plan()), \
+                mock.patch("installer.ui.app.KosApp", FakeApp):
+            code = main(["--root", directory])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(captured["theme"], "nord")
+
+    @unittest.skipUnless(HAS_TEXTUAL, "textual is not vendored (run tools/vendor.py)")
+    def test_theme_precedence_is_cli_config_env_remembered(self) -> None:
+        captured = {}
+
+        class FakeApp:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            def run(self) -> int:
+                return 0
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(sys, "stdout", Tty()), \
+                mock.patch.object(sys, "stdin", Tty()), \
+                mock.patch.dict(os.environ, {"KOS_THEME": "gruvbox"}), \
+                mock.patch("installer.__main__.settings.load",
+                           return_value={"theme": "nord"}), \
+                mock.patch("installer.__main__.detect", return_value=fake_system()), \
+                mock.patch("installer.__main__.build_plan", return_value=fake_plan()), \
+                mock.patch("installer.ui.app.KosApp", FakeApp):
+            main(["--root", directory])
+            self.assertEqual(captured["theme"], "gruvbox")
+            main(["--root", directory, "--theme", "solarized-light"])
+            self.assertEqual(captured["theme"], "solarized-light")
+
+    @unittest.skipUnless(HAS_TEXTUAL, "textual is not vendored (run tools/vendor.py)")
+    def test_a_config_theme_is_accepted(self) -> None:
+        captured = {}
+
+        class FakeApp:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            def run(self) -> int:
+                return 0
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(sys, "stdout", Tty()), \
+                mock.patch.object(sys, "stdin", Tty()), \
+                mock.patch.dict(os.environ, {"KOS_THEME": ""}), \
+                mock.patch("installer.__main__.settings.load", return_value={}), \
+                mock.patch("installer.__main__.detect", return_value=fake_system()), \
+                mock.patch("installer.__main__.build_plan", return_value=fake_plan()), \
+                mock.patch("installer.ui.app.KosApp", FakeApp):
+            config = Path(directory) / "config.json"
+            config.write_text('{"theme": "nord"}', encoding="utf-8")
+            code = main(["--root", directory, "--config", str(config)])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(captured["theme"], "nord")
 
     def test_stable_is_temporarily_unavailable(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

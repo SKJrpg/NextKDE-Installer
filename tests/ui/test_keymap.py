@@ -79,7 +79,7 @@ class RegistryTest(unittest.TestCase):
     def test_function_keys_are_ctrl_and_letters_are_navigation(self) -> None:
         functions = ("review.details", "review.retry", "result.retry", "log.open",
                      "check.refresh", "snapshot.create", "app.commands",
-                     "run.abort", "help.open", "log.halfpage",
+                     "run.abort", "log.halfpage",
                      "option.local_path")
         for action_id in functions:
             action = next(a for a in keymap.ACTIONS if a.id == action_id)
@@ -162,12 +162,6 @@ class RegistryTest(unittest.TestCase):
                          {action.id for action in keymap.ACTIONS})
         self.assertNotIn("result.exit",
                          {action.id for action in keymap.ACTIONS})
-
-    def test_help_is_a_ctrl_key_with_the_question_mark_alias(self) -> None:
-        action = next(a for a in keymap.ACTIONS if a.id == "help.open")
-        self.assertEqual(action.keys, ("ctrl+k",))
-        self.assertEqual(action.aliases, ("question_mark",))
-        self.assertEqual(action.priority, 1)      # the last hint ever dropped
 
     def test_display_names_are_short_and_ascii_safe(self) -> None:
         self.assertEqual(keymap.display_key("enter"), "⏎")

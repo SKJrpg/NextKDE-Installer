@@ -64,17 +64,21 @@ Welcome -> Checks -> Options -> Review -> Confirm -> Installation -> Result
 | Options | Source (`main` / `local`; `stable` is shown disabled as temporarily unavailable), required core, optional apps, lock screen, depth wallpaper, start after install | `↑/↓` or `j/k` move, `Enter` down/activate, `Space` toggle, `ctrl+e` local path, `Tab` next |
 | Review | Summary, the real plan, the full command toggle and notes | `↑/↓` or `j/k` scroll, `g/G` top/bottom, `Enter` continue, `ctrl+e` commands, `ctrl+l` log on failure |
 | Confirm | The summary, missing build packages and the final install gate | `y` install, `n` back; everything else is inert |
-| Installation | Stage list, progress and the live log | `ctrl+z` abort, `ctrl+k` help |
+| Installation | Stage list, progress and the live log | `ctrl+z` abort |
 | Result | Success/failure, the `kosctl install` close-out reminders and the log path | `q` quit, `ctrl+r` retry, `ctrl+l` log |
 
 Global keys: `Tab` / `Shift+Tab` page forward/back through the wizard, `Esc`
-goes back, `ctrl+k` opens help, and `ctrl+c` twice quits (the first press only
+goes back, and `ctrl+c` twice quits (the first press only
 warns). The footer always paints the keys that are live on the current screen.
 
-`ctrl+p` opens **Textual's own command palette** (Keys, Quit, Screenshot, Theme,
-and Maximize/Minimize where a focusable widget allows it). The installer's own
-commands are not injected into that palette yet; the management screens can
-currently only be opened by code/tests, not by a wizard key.
+`ctrl+p` opens the installer's **command palette**: a centered modal over a
+still-visible page (no backdrop dimming), with the search box already focused. Commands
+come from the active screen's existing command table plus app-level actions
+(theme, navigation, start/abort) and are grouped by category; `↑/↓` select,
+`Enter` runs, `Esc` closes, and `Ctrl+U` clears the search. Language stays on
+the Welcome page (`←/→`), not in the palette. `Theme` opens the appearance
+list. Management is the wizard's entry point to Units, Snapshots, Doctor, Logs
+and Uninstall.
 
 ### Details and the confirmation page
 
@@ -109,7 +113,7 @@ the distribution path and checks the backend; everything after that is
 | `--config FILE` | JSON options file |
 | `--lang zh\|en` | UI language |
 | `--source main\|local` | Source channel; `stable` is temporarily unavailable |
-| `--theme system\|dark\|light` | Terminal appearance; dark is the default |
+| `--theme NAME` | `system` (default, follows the terminal), `ansi-dark`/`ansi-light` (forced), `dark`/`light` aliases, or a Textual preset such as `nord` |
 | `--apps [LIST]` | Also install the optional apps; `calendar,todo,weather,calculator` narrows the set |
 | `--lockscreen` | Also install the lock screen theme |
 | `--start` / `--no-start` | Start services after install (default on) |
@@ -120,7 +124,7 @@ the distribution path and checks the backend; everything after that is
 `--config` understands `source`, `apps` (list or bool), `lockscreen`, `start`,
 `proxy`, `spatial`, `theme`, `keys`, and the `components` alias for
 `apps`/`lockscreen`. CLI flags win over the config, and both win over the
-remembered source.
+remembered source and theme.
 
 Exit codes: `0` success, `1` a step failed, `2` blocked / unsupported /
 incompatible backend, `130` cancelled.
@@ -163,22 +167,29 @@ installer never scans all of `$HOME` and never edits a local checkout.
 
 ## Settings and state
 
-Language and source are remembered between interactive runs:
+Language, source and theme are remembered between interactive runs:
 
 ```text
 ~/.local/state/nextkde-installer/settings.json
 ```
 
-Only `zh`/`en` and `stable`/`main`/`local` are stored. A remembered `stable`
-falls back to `main` while the channel is sealed. A CLI flag or the config file
-overrides the remembered value; `--plain`, tests and embedders do not write the
-file. Logs go to `~/.local/state/nextkde-installer/logs/`; managed sources go
-to `~/.local/share/nextkde/sources/`.
+Only `zh`/`en`, `stable`/`main`/`local`, and a theme name are stored. A
+remembered `stable` falls back to `main` while the channel is sealed. A CLI
+flag or the config file overrides the remembered value; `--plain`, tests and
+embedders do not write the file. Logs go to
+`~/.local/state/nextkde-installer/logs/`; managed sources go to
+`~/.local/share/nextkde/sources/`.
 
-Appearance is dark by default. `--theme system` follows the terminal's reported
-background; `--theme light` overrides a terminal that does not report it. The
-wizard has no theme menu: the flag, config `theme`, and `KOS_THEME` are the
-whole interface.
+`system` is the default and the original terminal-native look: the terminal's
+background, text and ANSI palette, following the terminal's reported light/dark
+mode. `ansi-dark` / `ansi-light` use the same ANSI palette on a forced black or
+white body; `--theme dark` and `--theme light` select that pair. Any other name
+is one of Textual's presets (`nord`, `gruvbox`, `catppuccin-mocha`, ...); an
+unknown name falls back to `system`. In the wizard, `ctrl+p` → **Theme**
+previews as the highlight moves, and the picker follows the previewed theme;
+`Enter` keeps the theme and remembers it, `Escape` restores the previous one. A
+CLI flag, config `theme` or `KOS_THEME` still sets the starting theme and wins
+over the remembered one.
 
 ## sudo
 
@@ -244,8 +255,6 @@ Docs map:
   the product's `main`. The dependency probe still reads `kosctl doctor`, and on
   Arch the installer's own `pacman -S --needed` step covers build packages;
   unit/snapshot management degrades to empty.
-- Installer commands are not in Textual's palette yet, so the management area
-  has no wizard key right now.
 - No release artefact, self-update or CI yet; `pyproject.toml` declares the
   console script, and `paths.build_root` is defined but not passed to the
   backend (`KOS_BUILD_DIR` is unverified).

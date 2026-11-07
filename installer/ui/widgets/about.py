@@ -19,13 +19,13 @@ from ... import VERSION
 
 
 class AboutScreen(ModalScreen[None]):
-    """Read-only: any key closes it, like the help overlay."""
+    """Read-only: any key closes it, like the other dialogs."""
 
     def compose(self) -> ComposeResult:
         with Vertical(id="about_box"):
             yield Static(self.app.strings("about_title"), id="about_title")
             yield Static(self._body(), id="about_body")
-            yield Static(self.app.strings("help_close"), id="about_close")
+            yield Static(self.app.strings("about_close"), id="about_close")
 
     def _body(self) -> Text:
         s, app = self.app.strings, self.app
